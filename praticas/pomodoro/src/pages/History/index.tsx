@@ -4,7 +4,7 @@ import { DefaultButton } from '../../components/DefaultButton';
 import { Heading } from '../../components/Heading';
 import { MainTemplate } from '../../templates/MainTemplate';
 
-import styles from './styles.module.css';
+import styles from '../Login/styles.module.css';
 import { useTaskContext } from '../../contexts/TaskContext/useTaskContext';
 import { formatDate } from '../../utils/formatDate';
 import { getTaskStatus } from '../../utils/getTaskStatus';
@@ -12,24 +12,21 @@ import { sortTasks, type SortTasksOptions } from '../../utils/sortTasks';
 import { useEffect, useState } from 'react';
 import { TaskActionTypes } from '../../contexts/TaskContext/taskActions';
 import { showMessage } from '../../adapters/showMessage';
+import { clearTasks } from '../../services/api';
 
 export function History() {
   const { state, dispatch } = useTaskContext();
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const hasTasks = state.tasks.length > 0;
 
-  const [sortTasksOptions, setSortTaskOptions] = useState<SortTasksOptions>(
-    () => {
-      return {
-        tasks: sortTasks({ tasks: state.tasks }),
-        field: 'startDate',
-        direction: 'desc',
-      };
-    },
-  );
+  const [sortTasksOptions, setSortTaskOptions] = useState<SortTasksOptions>(() => ({
+    tasks: sortTasks({ tasks: state.tasks }),
+    field: 'startDate',
+    direction: 'desc',
+  }));
 
   useEffect(() => {
-    setSortTaskOptions(prevState => ({
+    setSortTaskOptions((prevState) => ({
       ...prevState,
       tasks: sortTasks({
         tasks: state.tasks,
@@ -46,26 +43,28 @@ export function History() {
   useEffect(() => {
     if (!confirmClearHistory) return;
 
-    setConfirmClearHistory(false);
+    async function run() {
+      try {
+        await clearTasks();
+        dispatch({ type: TaskActionTypes.CLEAR_TASKS });
+      } catch {
+        showMessage.error('Não foi possível limpar o histórico na API');
+      } finally {
+        setConfirmClearHistory(false);
+      }
+    }
 
-    dispatch({ type: TaskActionTypes.RESET_STATE });
+    run();
   }, [confirmClearHistory, dispatch]);
 
   useEffect(() => {
-    return () => {
-      showMessage.dismiss();
-    };
+    return () => { showMessage.dismiss(); };
   }, []);
 
   function handleSortTasks({ field }: Pick<SortTasksOptions, 'field'>) {
     const newDirection = sortTasksOptions.direction === 'desc' ? 'asc' : 'desc';
-
     setSortTaskOptions({
-      tasks: sortTasks({
-        direction: newDirection,
-        tasks: sortTasksOptions.tasks,
-        field,
-      }),
+      tasks: sortTasks({ direction: newDirection, tasks: sortTasksOptions.tasks, field }),
       direction: newDirection,
       field,
     });
@@ -73,7 +72,7 @@ export function History() {
 
   function handleResetHistory() {
     showMessage.dismiss();
-    showMessage.confirm('Tem certeza?', confirmation => {
+    showMessage.confirm('Tem certeza?', (confirmation) => {
       setConfirmClearHistory(confirmation);
     });
   }
@@ -87,9 +86,9 @@ export function History() {
             <span className={styles.buttonContainer}>
               <DefaultButton
                 icon={<TrashIcon />}
-                color='red'
-                aria-label='Apagar todo o histórico'
-                title='Apagar histórico'
+                color="red"
+                aria-label="Apagar todo o histórico"
+                title="Apagar histórico"
                 onClick={handleResetHistory}
               />
             </span>
@@ -103,31 +102,15 @@ export function History() {
             <table>
               <thead>
                 <tr>
-                  <th
-                    onClick={() => handleSortTasks({ field: 'name' })}
-                    className={styles.thSort}
-                  >
-                    Tarefa ↕
-                  </th>
-                  <th
-                    onClick={() => handleSortTasks({ field: 'duration' })}
-                    className={styles.thSort}
-                  >
-                    Duração ↕
-                  </th>
-                  <th
-                    onClick={() => handleSortTasks({ field: 'startDate' })}
-                    className={styles.thSort}
-                  >
-                    Data ↕
-                  </th>
+                  <th onClick={() => handleSortTasks({ field: 'name' })} className={styles.thSort}>Tarefa ↕</th>
+                  <th onClick={() => handleSortTasks({ field: 'duration' })} className={styles.thSort}>Duração ↕</th>
+                  <th onClick={() => handleSortTasks({ field: 'startDate' })} className={styles.thSort}>Data ↕</th>
                   <th>Status</th>
                   <th>Tipo</th>
                 </tr>
               </thead>
-
               <tbody>
-                {sortTasksOptions.tasks.map(task => {
+                {sortTasksOptions.tasks.map((task) => {
                   const taskTypeDictionary = {
                     workTime: 'Foco',
                     shortBreakTime: 'Descanso curto',
