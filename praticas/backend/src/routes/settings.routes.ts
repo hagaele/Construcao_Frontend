@@ -1,16 +1,19 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import { prisma } from '../lib/prisma';
+import { requireAuth, AuthRequest } from '../middleware/auth.middleware';
 
 export const settingsRouter = Router();
 
-// GET /settings — retorna settings ou cria com defaults
-settingsRouter.get('/', async (_req: Request, res: Response) => {
+settingsRouter.use(requireAuth);
+
+// GET /settings
+settingsRouter.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    let settings = await prisma.settings.findUnique({ where: { id: 1 } });
+    let settings = await prisma.settings.findUnique({ where: { userId: req.userId! } });
 
     if (!settings) {
       settings = await prisma.settings.create({
-        data: { id: 1, workTime: 25, shortBreakTime: 5, longBreakTime: 15 },
+        data: { userId: req.userId!, workTime: 25, shortBreakTime: 5, longBreakTime: 15 },
       });
     }
 
@@ -21,8 +24,8 @@ settingsRouter.get('/', async (_req: Request, res: Response) => {
   }
 });
 
-// PUT /settings — atualiza settings com validação
-settingsRouter.put('/', async (req: Request, res: Response) => {
+// PUT /settings
+settingsRouter.put('/', async (req: AuthRequest, res: Response) => {
   try {
     const { workTime, shortBreakTime, longBreakTime } = req.body as {
       workTime: number;
@@ -30,12 +33,8 @@ settingsRouter.put('/', async (req: Request, res: Response) => {
       longBreakTime: number;
     };
 
-    if (
-      !Number.isInteger(workTime) ||
-      !Number.isInteger(shortBreakTime) ||
-      !Number.isInteger(longBreakTime)
-    ) {
-      return res.status(400).json({ message: 'Valores inválidos: workTime, shortBreakTime e longBreakTime devem ser inteiros' });
+    if (!Number.isInteger(workTime) || !Number.isInteger(shortBreakTime) || !Number.isInteger(longBreakTime)) {
+      return res.status(400).json({ message: 'Valores inválidos: todos os tempos devem ser inteiros' });
     }
 
     if (workTime <= 0 || shortBreakTime <= 0 || longBreakTime <= 0) {
@@ -43,9 +42,9 @@ settingsRouter.put('/', async (req: Request, res: Response) => {
     }
 
     const settings = await prisma.settings.upsert({
-      where: { id: 1 },
+      where: { userId: req.userId! },
       update: { workTime, shortBreakTime, longBreakTime },
-      create: { id: 1, workTime, shortBreakTime, longBreakTime },
+      create: { userId: req.userId!, workTime, shortBreakTime, longBreakTime },
     });
 
     return res.json(settings);

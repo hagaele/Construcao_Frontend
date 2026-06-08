@@ -1,14 +1,13 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { TaskContextProvider } from './contexts/TaskContext/TaskContextProvider';
 import { MessagesContainer } from './components/MessagesContainer';
 import { MainRouter } from './routers/MainRouter';
 import './styles/theme.css';
 import './styles/global.css';
+import { AuthContext, AuthProvider } from './contexts/AuthContext/AuthContext';
+import Login from './pages/Login/index';
 
-import { AuthContext } from './contexts/AuthContext/AuthContext';
-import Login from './pages/Login/index'; 
-
-export function App() {
+function AppContent() {
   const { isAuthenticated } = useContext(AuthContext);
 
   if (!isAuthenticated) {
@@ -21,5 +20,13 @@ export function App() {
         <MainRouter />
       </MessagesContainer>
     </TaskContextProvider>
+  );
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

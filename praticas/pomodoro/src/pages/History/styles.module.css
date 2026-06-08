@@ -1,0 +1,29 @@
+.buttonContainer {
+  margin-left: auto;
+}
+
+.responsiveTable {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.responsiveTable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.responsiveTable th,
+.responsiveTable td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border, #333);
+}
+
+.thSort {
+  cursor: pointer;
+  user-select: none;
+}
+
+.thSort:hover {
+  opacity: 0.8;
+}
